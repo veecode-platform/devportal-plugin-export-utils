@@ -1178,7 +1178,7 @@ jobs:
 
       - name: Create PR if necessary
         id: create-pr-if-necessary
-        uses: veecode-platform/devportal-plugin-export-utils/update-overlay@main
+        uses: veecode-platform/devportal-plugin-export-utils/update-overlay@veecode/release-2.1
         with:
           overlay-repo: ${{ inputs.overlay-repo }}
           overlay-repo-branch-name: ${{ steps.prepare.outputs.overlay-repo-branch-name }}

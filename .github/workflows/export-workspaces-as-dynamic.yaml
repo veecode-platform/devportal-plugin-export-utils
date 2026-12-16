@@ -295,7 +295,7 @@ jobs:
   export:
     name: Export ${{ matrix.workspace.overlay-root }}
     needs: prepare
-    uses: veecode-platform/devportal-plugin-export-utils/.github/workflows/export-dynamic.yaml@main
+    uses: veecode-platform/devportal-plugin-export-utils/.github/workflows/export-dynamic.yaml@veecode/release-2.1
     strategy:
       fail-fast: false
       matrix:
