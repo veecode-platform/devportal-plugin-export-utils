@@ -10,6 +10,9 @@ IFS=$'\n'
 workspaceOverlayFolder="$(dirname "${INPUTS_PLUGINS_FILE}")"
 skipWorkspace=false
 
+# INPUTS_IMAGE_TAG_SUFFIX (optional) is appended to every image tag, per plugin and workspace bundle, so that two
+# publications of the same plugin version never share a tag. Empty keeps the previous tags.
+
 # INPUTS_CLI_VERSION must be set; or fall back to old default INPUTS_JANUS_CLI_VERSION
 
 INPUTS_CLI_PACKAGE=${INPUTS_CLI_PACKAGE:-"@red-hat-developer-hub/cli"} 
@@ -144,7 +147,7 @@ package_and_push_plugin() {
     local check_immutable="$3"
     local -n error_array_ref="$error_array_name"
 
-    local plugin_version="${INPUTS_IMAGE_TAG_PREFIX}$(jq -r '.version' package.json)"
+    local plugin_version="${INPUTS_IMAGE_TAG_PREFIX}$(jq -r '.version' package.json)${INPUTS_IMAGE_TAG_SUFFIX:-}"
     local plugin_container_tag="${INPUTS_IMAGE_REPOSITORY_PREFIX}/${plugin_name}:${plugin_version}"
 
     if [[ "${check_immutable}" == "true" ]] && [[ "${INPUTS_PUSH_CONTAINER_IMAGE}" == "true" ]] && tag_exists_in_registry "${plugin_container_tag}"
@@ -377,6 +380,7 @@ else
         if [[ -z "${WORKSPACE_TAG}" ]]; then
             WORKSPACE_TAG="latest"
         fi
+        WORKSPACE_TAG="${WORKSPACE_TAG}${INPUTS_IMAGE_TAG_SUFFIX:-}"
         WORKSPACE_IMAGE="${INPUTS_IMAGE_REPOSITORY_PREFIX}/${WORKSPACE_NAME}:${WORKSPACE_TAG}"
 
         # Generate multi-stage Containerfile: staging collects all dist-dynamic dirs,
