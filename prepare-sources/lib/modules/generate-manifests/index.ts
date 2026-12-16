@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isRecord } from "../../misc-utils.ts";
 import type { ModuleContext } from "../../pipeline.ts";
+import { writeJsonFile } from "../../fs-utils.ts";
 import type {
   BackstageManifest,
   BackstagePackageEntry,
@@ -33,7 +35,7 @@ export async function run(ctx: ModuleContext): Promise<void> {
   }
 
   const manifestPath = path.join(ctx.workspacePath, "manifest.json");
-  writeJson(manifestPath, workspaceManifest);
+  writeJsonFile(manifestPath, workspaceManifest);
   ctx.log(`Manifest written to: manifest.json`);
 
   if (!manifestHasBackstageDeps(workspaceManifest)) {
@@ -43,7 +45,7 @@ export async function run(ctx: ModuleContext): Promise<void> {
 
   const backstageManifest = await generateBackstageManifest(ctx);
   const backstagePath = path.join(ctx.workspacePath, "backstage-manifest.json");
-  writeJson(backstagePath, backstageManifest);
+  writeJsonFile(backstagePath, backstageManifest);
   ctx.log(`Written: backstage-manifest.json (${backstageManifest.packages.length} packages)`);
 }
 
@@ -298,10 +300,6 @@ function peerMetaRecord(value: unknown): Record<string, Record<string, unknown>>
   return Object.keys(converted).length > 0 ? converted : undefined;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 // ---------------------------------------------------------------------------
 // Backstage version validation
 // ---------------------------------------------------------------------------
@@ -322,24 +320,12 @@ async function validateBackstageVersions(
   }
 
   const manifest: unknown = await response.json();
-  if (
-    typeof manifest !== "object" ||
-    manifest === null ||
-    !("packages" in manifest) ||
-    !Array.isArray(manifest.packages)
-  ) {
+  if (!isRecord(manifest) || !("packages" in manifest) || !Array.isArray(manifest.packages)) {
     throw new Error(`invalid Backstage manifest response from ${url}`);
   }
   const versionMap = new Map<string, string>();
   for (const pkg of manifest.packages) {
-    if (
-      typeof pkg === "object" &&
-      pkg !== null &&
-      "name" in pkg &&
-      "version" in pkg &&
-      typeof pkg.name === "string" &&
-      typeof pkg.version === "string"
-    ) {
+    if (isRecord(pkg) && typeof pkg.name === "string" && typeof pkg.version === "string") {
       versionMap.set(pkg.name, pkg.version);
     }
   }
@@ -360,12 +346,4 @@ async function validateBackstageVersions(
   }
 
   ctx.log(`All ${entries.length} entries validated against Backstage ${backstageVersion}`);
-}
-
-// ---------------------------------------------------------------------------
-// Utilities
-// ---------------------------------------------------------------------------
-
-function writeJson(filePath: string, data: unknown): void {
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n");
 }

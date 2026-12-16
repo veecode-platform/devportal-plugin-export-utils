@@ -25,7 +25,7 @@ node lib/cli.ts \
 
 | #   | Module                    | Purpose                                                                        | Status          |
 | --- | ------------------------- | ------------------------------------------------------------------------------ | --------------- |
-| 1   | `seed-frontend-lockfiles` | Seed `dist-dynamic/yarn.lock` for frontend plugins after the initial export    | Not implemented |
+| 1   | `seed-frontend-lockfiles` | Seed `dist-dynamic/yarn.lock` for frontend plugins after the initial export    | Implemented     |
 | 2   | `make-self-contained`     | Merge repo-root `.yarn/` and `.yarnrc.yml` into the workspace (non-flat repos) | Implemented     |
 | 3   | `generate-manifests`      | Produce `manifest.json` and `backstage-manifest.json` for protocol resolution  | Implemented     |
 | 4   | `plugin-removal`          | Remove unsupported/community plugins and update `plugins-list.yaml`            | Implemented     |
@@ -33,7 +33,7 @@ node lib/cli.ts \
 | 6   | `protocol-resolution`     | Resolve `workspace:^` and `backstage:^` protocols; generate `type-shims`       | Not implemented |
 | 7   | `package-cleanup`         | Remove scrubbed entries from `yarn.lock`, clean `package.json` workspaces list | Not implemented |
 | 8   | `hermetic-prep`           | Remove `packageManager` and monorepo `postinstall` scripts for Konflux         | Implemented     |
-| 9   | `inject-build-tools`      | Add `rhdh-cli` as a `file:` devDependency for offline export                   | Not implemented |
+| 9   | `inject-build-tools`      | Add `rhdh-cli` as a `file:` devDependency for offline export                   | Implemented     |
 | 10  | `build`                   | Run `yarn install` + `tsc` + build to validate the transformation              | Not implemented |
 | 11  | `re-export`               | Re-export plugins, seed frontend lockfiles, extract OCI annotations            | Not implemented |
 | 12  | `validate`                | Compare initial-export vs. re-export to detect dependency drift                | Not implemented |
