@@ -209,7 +209,9 @@ else
     fi
 
     # We use '|| [[ -n "$plugin" ]]' to catch the last line even if it lacks a newline.
-    while IFS= read -r plugin || [[ -n "$plugin" ]]
+    # m3: lê a lista pelo descritor 3; um comando do laço que lê a entrada padrão (podman em contêiner com -i)
+    # consumia o resto da lista, e só o primeiro plugin do workspace era exportado.
+    while IFS= read -r plugin <&3 || [[ -n "$plugin" ]]
     do
         # echo "Processing plugin: $plugin"
         # Skip empty lines
@@ -357,7 +359,7 @@ else
         fi
         set -e
         popd > /dev/null
-    done < "${INPUTS_PLUGINS_FILE}"
+    done 3< "${INPUTS_PLUGINS_FILE}"
 
     # Never publish a PARTIAL workspace bundle: the bundle tag represents the whole
     # plugins-list, and pushing it with plugins missing silently overwrites the last
