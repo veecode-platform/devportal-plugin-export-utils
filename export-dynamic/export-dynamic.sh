@@ -80,10 +80,10 @@ run_cli() {
     # fold the log on success (the CLI can exit 0 after a partial build); dump it in full on error
     # we WANT cli_args to split by spaces here
     # shellcheck disable=SC2068
-    if ! "${cli_bin[@]}" ${cli_args_split[@]} >/tmp/export-dynamic-cli.log 2>&1; then
+    if ! "${cli_bin[@]}" ${cli_args_split[@]} >"${TMPDIR:-/tmp}/export-dynamic-cli.log" 2>&1; then
         echo "Error running CLI: "
 		echo "##########################################################"
-        cat /tmp/export-dynamic-cli.log
+        cat "${TMPDIR:-/tmp}/export-dynamic-cli.log"
 		echo "##########################################################"
 
         # Search for both types of log files for backwards compatibility
@@ -97,9 +97,9 @@ run_cli() {
         return 1
     fi
     echo "::group::CLI output"
-    cat /tmp/export-dynamic-cli.log
+    cat "${TMPDIR:-/tmp}/export-dynamic-cli.log"
     echo "::endgroup::"
-    rm -f /tmp/export-dynamic-cli.log
+    rm -f "${TMPDIR:-/tmp}/export-dynamic-cli.log"
     return 0
 }
 
