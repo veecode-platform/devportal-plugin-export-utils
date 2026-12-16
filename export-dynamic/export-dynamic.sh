@@ -273,9 +273,11 @@ else
         fi
 
         if [[ "${pluginType}" == "frontend" ]] && [[ "${INPUTS_CLI_PACKAGE}" == "@red-hat-developer-hub/cli" ]] \
-            && [[ "$args" != *"--no-generate-scalprum-assets"* ]] && [[ ! -f "dist-dynamic/dist-scalprum/plugin-manifest.json" ]]
+            && [[ "$args" != *"--no-generate-scalprum-assets"* ]] && [[ ! -f "dist-dynamic/dist-scalprum/plugin-manifest.json" ]] \
+            && [[ ! -f "dist-dynamic/dist/mf-manifest.json" ]]
         then
-            echo "::error title=Missing Scalprum assets::${pluginPath}: the CLI exited 0 but dist-dynamic/dist-scalprum/plugin-manifest.json was not generated"
+            # m3: a CLI 2.x gera só o module federation padrão (dist/mf-manifest.json), que a RHDH 2.1 carrega (m1, achado 1)
+            echo "::error title=Missing Scalprum assets::${pluginPath}: the CLI exited 0 but neither dist-dynamic/dist-scalprum/plugin-manifest.json nor dist-dynamic/dist/mf-manifest.json was generated"
             errors+=("${pluginPath}")
             set -e
             popd > /dev/null
