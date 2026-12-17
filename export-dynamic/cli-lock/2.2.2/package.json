@@ -1,0 +1,11 @@
+{
+  "name": "rhdh-cli-toolchain",
+  "version": "2.2.2",
+  "private": true,
+  "description": "Locked install of @red-hat-developer-hub/cli for export-dynamic.sh. See ../README.md.",
+  "dependencies": {
+    "@backstage/config-loader": "1.10.12",
+    "@red-hat-developer-hub/cli": "2.2.2",
+    "schema-utils": "4.7.0"
+  }
+}

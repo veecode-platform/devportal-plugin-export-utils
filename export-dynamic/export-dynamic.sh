@@ -52,23 +52,42 @@ fi
 # schema-utils >=4.8.0 (2026-10-18) peers on webpack ^5.112.0, which makes npm add a
 # second webpack next to the one the CLI pins. With two copies the Scalprum build stops
 # without an error, the CLI exits 0, and frontend plugins ship an empty dist-scalprum.
-# The cli-module-* releases of 2026-12-15 moved to @backstage/cli-node 0.4.0, whose commands have
-# no "path". rhdh-cli 2.2.2 pins @backstage/cli 0.36.3 but lets these five float, and backstage-cli
-# then stops with "Cannot read properties of undefined (reading 'join')". A package without its own
-# @backstage/cli uses this copy in its prepack, so its workspace fails to export.
-# jsdom is the optional peer of cli-module-test-jest: without it npm picks a version out of range.
-if [[ "${INPUTS_CLI_PACKAGE}" == "@red-hat-developer-hub/cli" ]]
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+USE_LOCKED_CLI=false
+if [[ -z "${INPUTS_CLI_CALLER:-}" && "${INPUTS_CLI_PACKAGE}" == "@red-hat-developer-hub/cli" && -f "${SCRIPT_DIR}/cli-lock/${INPUTS_CLI_VERSION}/package-lock.json" ]]
 then
-    INPUTS_CLI_CALLER=${INPUTS_CLI_CALLER:-"npx --yes --package=@backstage/config-loader@1.10.12 --package=schema-utils@4.7.0 --package=@backstage/cli-module-github@0.1.6 --package=@backstage/cli-module-info@0.1.6 --package=@backstage/cli-module-maintenance@0.1.7 --package=@backstage/cli-module-test-jest@0.1.8 --package=@backstage/cli-module-translations@0.1.6 --package=jsdom@27.4.0 --package=${INPUTS_CLI_PACKAGE}@${INPUTS_CLI_VERSION} -- rhdh-cli"}
+    USE_LOCKED_CLI=true
+elif [[ "${INPUTS_CLI_PACKAGE}" == "@red-hat-developer-hub/cli" ]]
+then
+    INPUTS_CLI_CALLER=${INPUTS_CLI_CALLER:-"npx --yes --package=@backstage/config-loader@1.10.12 --package=schema-utils@4.7.0 --package=${INPUTS_CLI_PACKAGE}@${INPUTS_CLI_VERSION} -- rhdh-cli"}
 else
     INPUTS_CLI_CALLER=${INPUTS_CLI_CALLER:-"npx --yes ${INPUTS_CLI_PACKAGE}@${INPUTS_CLI_VERSION}"}
 fi
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=export-dynamic/pack-dist-dynamic.sh
 source "${SCRIPT_DIR}/pack-dist-dynamic.sh"
 # shellcheck source=export-dynamic/validate-plugin-payload.sh
 source "${SCRIPT_DIR}/validate-plugin-payload.sh"
+
+# Install the CLI from a committed lockfile when there is one for its version: see cli-lock/README.md.
+# The wrapper gives the CLI the PATH that npx gives: its own binaries first (a package without
+# @backstage/cli uses them in its prepack), then the ones of the calling directory and its parents.
+install_locked_cli() {
+    local lock_dir="${SCRIPT_DIR}/cli-lock/${INPUTS_CLI_VERSION}" tool
+    tool="$(mktemp -d "${TMPDIR:-/tmp}/rhdh-cli-XXXXXX")"
+    cp "${lock_dir}/package.json" "${lock_dir}/package-lock.json" "${tool}/"
+    echo "Installing ${INPUTS_CLI_PACKAGE}@${INPUTS_CLI_VERSION} from its lockfile"
+    (cd "${tool}" && npm ci --no-audit --no-fund --loglevel=error) || return 1
+    cat > "${tool}/rhdh-cli" <<EOF
+#!/usr/bin/env bash
+bins="${tool}/node_modules/.bin"
+dir="\$PWD"
+while [[ "\$dir" != "/" ]]; do bins="\$bins:\$dir/node_modules/.bin"; dir="\$(dirname "\$dir")"; done
+PATH="\$bins:\$PATH" exec "${tool}/node_modules/.bin/rhdh-cli" "\$@"
+EOF
+    chmod +x "${tool}/rhdh-cli"
+    INPUTS_CLI_CALLER="${tool}/rhdh-cli"
+}
 
 # Check local installation first, then fall back to npx --yes (requires network)
 run_cli() {
@@ -185,6 +204,11 @@ package_and_push_plugin() {
         error_array_ref+=("${pluginPath}")
     fi
 }
+
+if [[ "${USE_LOCKED_CLI}" == "true" ]]
+then
+    install_locked_cli || { echo "::error::could not install ${INPUTS_CLI_PACKAGE}@${INPUTS_CLI_VERSION} from its lockfile"; exit 1; }
+fi
 
 set -e
 if [[ "${INPUTS_LAST_PUBLISH_COMMIT}" != "" ]]
